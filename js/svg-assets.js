@@ -1,7 +1,7 @@
 // All art is original, in doll coordinates. Each SVG is a self-contained image.
 export const NS = 'http://www.w3.org/2000/svg';
-export const wrap = (content, box = '0 0 1000 1400', fit = 'xMidYMid meet') =>
-  `<svg xmlns="${NS}" width="${box.split(' ')[2]}" height="${box.split(' ')[3]}" viewBox="${box}" preserveAspectRatio="${fit}">${content}</svg>`;
+export const wrap = (content, box = '0 0 1000 1400', fit = 'xMidYMid meet', [width,height] = box.split(' ').slice(2)) =>
+  `<svg xmlns="${NS}" width="${width}" height="${height}" viewBox="${box}" preserveAspectRatio="${fit}">${content}</svg>`;
 
 const ink = '#8c4b45', choc = '#693e38', milk = '#fffdf2', pink = '#f98eac', gold = '#ffce60';
 const paint = color => color?.startsWith('@') ? 'url(#' + color.slice(1) + ')' : color || 'none';
@@ -388,6 +388,12 @@ function berry(x=0,y=0,s=1) {
     p('M0-20Q-32-38-20-21L-32-10L-7-15L0-5L9-15L29-10Q27-25 7-21L10-33L0-36Z','#9cce74','#588643',2.5)+
     n(3,i=>n(3-i,j=>e(j*12-12+6*i,i*10-4,1.9,3.2,'#fff6b4')))+l('M-22-5L-19 2',milk,3));
 }
+// Local drawing bounds stay fixed when the wearable size changes in the catalog.
+// Center the card on the jewel and band together, leaving space for the star.
+const crownFrames = {
+  crown: {width:200,height:156,cardCenter:-12},
+  royal: {width:202,height:174,cardCenter:-18}
+};
 function crown(special=false) {
   const k=special?'#583477':'#ad592f',f=special?'@ice':'@butter';
   return p('M-82-33L-39-7L0-57L39-7L82-33L63 33Q0 49-63 33Z',f,k,5)+
@@ -592,12 +598,13 @@ function bedroom() {
 }
 const scenes={room,garden:gardenScene,shop,stage,bedroom};
 function background(id) {
-  return '<defs>'+sceneDefs+'</defs>'+fabric('bear')+at(0,0,1000/1400,scenes[id](),0,1);
+  // Keep the painting square in the center of the shared viewBox. A square
+  // viewport with "slice" removes the two unused 200-unit margins.
+  return '<defs>'+sceneDefs+'</defs>'+fabric('bear')+at(0,200,1000/1400,scenes[id]());
 }
 const figures = (art) => '<defs>'+baseDefs+'</defs><g stroke-linecap="round" stroke-linejoin="round">'+art+'</g>';
 function piece(category,id,shade) {
   switch(category) {
-    case 'scene': return background(id);
     case 'body': return e(500,1301,181,28,'#a650672b')+body();
     case 'arms': return forearms(id);
     case 'back': case 'front': return hair(id,shade,category==='front');
@@ -612,22 +619,24 @@ function piece(category,id,shade) {
   }
 }
 export function layer(category,id,shade='tea') {
-  return wrap(figures(piece(category,id,shade)),undefined,category==='scene'?'none':'xMidYMid meet');
+  if(category==='scene') return wrap(figures(background(id)),undefined,'xMidYMid slice',[1400,1400]);
+  return wrap(figures(piece(category,id,shade)));
 }
 export function sticker(id,w,h) {
   // All stage sources, including local sticker artwork, have one export size.
-  return wrap(figures(fabric('bear')+at(500,700,1000/w,charms[id](),0,1400/h)),undefined,'none');
+  const {width=w,height=h}=crownFrames[id]||{};
+  return wrap(figures(fabric('bear')+at(500,700,1000/width,charms[id](),0,1400/height)),undefined,'none');
 }
 export function preview(item,shade) {
   const {kind,id,box} = item;
   if(kind==='sticker') {
-    const [w,h]=item.size;
-    return wrap(figures(fabric('bear')+charms[id]()),[-w/2,-h/2,w,h].join(' '));
+    const {width:w=item.size[0],height:h=item.size[1],cardCenter=0}=crownFrames[id]||{};
+    return wrap(figures(fabric('bear')+charms[id]()),[-w/2,cardCenter-h/2,w,h].join(' '));
   }
   let art;
   if(kind==='hair') art=hair(id,shade,false)+clip('head',rect(310,52,380,324,0,milk),body()+face('smile',false))+hair(id,shade,true,false);
   else if(kind==='face') art=hair('bob','tea',false)+body()+face(id,false)+hair('bob','tea',true,false);
-  else if(kind==='scene') return wrap(figures(background(id)), '0 0 1000 1400','none');
+  else if(kind==='scene') return layer('scene',id);
   else art=piece(kind,id,shade);
   return wrap(figures(art),box.join(' '));
 }

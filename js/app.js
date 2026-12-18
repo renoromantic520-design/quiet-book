@@ -50,7 +50,8 @@ let category='dress',kind='dress',page=0;
 const pageSize=6;
 const defaults=()=>({hair:'twins',tone:'tea',face:'smile',scene:'room',stickers:[]});
 let outfit, selected=null, key=0;
-const space=$('#space'), doll=$('#doll'), stickers=$('#stickers');
+const space=$('#space'), doll=$('#doll'), stickers=$('#stickers'), backStickers=$('#back-stickers');
+const isBehind=s=>inventory.get(s.id).behind===true;
 const catalog=$('#items'), pager=$('#pager'), sub=$('#sub'), menu=$('#categories');
 let toastTimer;
 function notice(message,ms=2300) {
@@ -221,8 +222,13 @@ const pointers=new Map();
 let gesture,waitingForPinch=false;
 function geometry(){
   const {left,top,width,height}=space.getBoundingClientRect();
-  const unit=Math.min(width/1000,height/1400);
-  return {left,top,width,height,unit,dx:(width-1000*unit)/2,dy:(height-1400*unit)/2};
+  // Crown tips extend above y=0. Use the same inset doll frame for every
+  // sticker and for the print, while retaining the entire space for gestures.
+  const frame=doll.getBoundingClientRect();
+  const unit=Math.min(frame.width/1000,frame.height/1400);
+  const dx=frame.left-left+(frame.width-1000*unit)/2;
+  const dy=frame.top-top+(frame.height-1400*unit)/2;
+  return {width,height,unit,dx,dy};
 }
 function makeSticker(item) {
   const [x,y]=item.anchor||[500,700];
@@ -251,20 +257,23 @@ function position(s,commit=false) {
   el.firstChild.style.width=width+'px'; el.firstChild.style.height=height+'px';
 }
 function drawStickers() {
-  stickers.replaceChildren(...outfit.stickers.map(s=>{
+  space.classList.toggle('crowned',outfit.stickers.some(s=>s.id==='crown'||s.id==='royal'));
+  backStickers.replaceChildren();
+  stickers.replaceChildren();
+  for(const s of outfit.stickers) {
     const item=inventory.get(s.id);
     const el=button('',item.name,e=>{ if(e.detail===0)select(s); });
     el.id='sticker-'+s.uid;
     el.dataset.uid=s.uid; el.append(img(decal(item)));
-    return el;
-  }));
+    (isBehind(s)?backStickers:stickers).append(el);
+  }
   outfit.stickers.forEach(s=>position(s));
 }
 function select(s) {
   if(!s) { pointers.clear(); waitingForPinch=false; }
   selected=s;
   $('#actions').hidden=!!s; $('#tools').hidden=!s;
-  for(const el of stickers.children) el.classList.toggle('selected',+el.dataset.uid===s?.uid);
+  for(const el of space.querySelectorAll('[data-uid]')) el.classList.toggle('selected',+el.dataset.uid===s?.uid);
 }
 function metric(){
   const [a,b]=Array.from(pointers.values());
@@ -319,8 +328,9 @@ $('#tools').onclick=e=>{
     outfit.stickers=outfit.stickers.filter(v=>v!==s);
     const el=byId('sticker-'+s.uid);
     if(action==='raise') {
-      outfit.stickers.push(s); stickers.append(el); notice('已经放到最上面啦',1050);
-    } else { el.remove(); select(null); mark(); }
+      outfit.stickers.push(s); el.parentElement.append(el);
+      notice(isBehind(s)?'已放到身后装饰的最上面':'已经放到最上面啦',1050);
+    } else { select(null); drawStickers(); mark(); }
   } else position(s,true);
   audio.play(action==='delete'?'off':'tab'); remember();
 };
@@ -358,7 +368,13 @@ async function start() {
   }
   if(!colors[outfit.tone]) outfit.tone='tea';
   outfit.stickers=outfit.stickers.filter(s=>available('sticker').some(i=>i.id===s.id));
-  for(const s of outfit.stickers) s.uid=++key;
+  for(const s of outfit.stickers) {
+    s.uid=++key;
+    // Migrate only unedited v2 crowns, preserving hand-placed decorations.
+    const oldY={crown:86,royal:94}[s.id];
+    if(oldY && s.x===500 && s.y===oldY && s.scale===1 && s.angle===0)
+      [s.x,s.y]=inventory.get(s.id).anchor;
+  }
   sound(read('mute',false)); fillMenu(); changeCategory('dress');
   renderDoll(); drawStickers(); updateGift();
   const positionAll=()=>outfit.stickers.forEach(s=>position(s));
@@ -460,12 +476,17 @@ function dateStamp() {
   const now=new Date();
   return [now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('.');
 }
+function drawCover(ctx,image,width,height) {
+  const ratio=Math.max(width/image.naturalWidth,height/image.naturalHeight);
+  const w=image.naturalWidth*ratio,h=image.naturalHeight*ratio;
+  ctx.drawImage(image,(width-w)/2,(height-h)/2,w,h);
+}
 async function printPhoto(){
   const geo=geometry(), room=$('#stage').getBoundingClientRect();
   const factor=1850/Math.max(room.width,room.height);
   const w=Math.round(room.width*factor),h=Math.round(room.height*factor);
   const sources=[$('#backdrop').src,...Array.from(doll.children,el=>el.src)];
-  const decals=outfit.stickers.map(s=>({...dimensions(s,geo),angle:s.angle,src:decal(inventory.get(s.id))}));
+  const decals=outfit.stickers.map(s=>({...dimensions(s,geo),angle:s.angle,behind:isBehind(s),src:decal(inventory.get(s.id))}));
   const [bg,...layers]=await Promise.all(sources.map(readyImage));
   const extras=await Promise.all(decals.map(d=>readyImage(d.src)));
   const [bow,star]=await Promise.all(['logo','star'].map(id=>readyImage(drawURL(icon(id)))));
@@ -476,12 +497,17 @@ async function printPhoto(){
   ctx.fillStyle='#fffbef'; ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.save(); ctx.translate(rim,rim); ctx.scale(factor,factor);
   ctx.beginPath(); ctx.rect(0,0,room.width,room.height); ctx.clip();
-  ctx.drawImage(bg,0,0,room.width,room.height);
+  function drawStickersAt(behind) {
+    decals.forEach((d,i)=>{
+      if(d.behind!==behind) return;
+      ctx.save(); ctx.translate(d.px,d.py); ctx.rotate(d.angle);
+      ctx.drawImage(extras[i],-d.width/2,-d.height/2,d.width,d.height); ctx.restore();
+    });
+  }
+  drawCover(ctx,bg,room.width,room.height);
+  drawStickersAt(true);
   for(const part of layers) ctx.drawImage(part,geo.dx,geo.dy,1000*geo.unit,1400*geo.unit);
-  decals.forEach(({px,py,width,height,angle},i)=>{
-    ctx.save(); ctx.translate(px,py); ctx.rotate(angle);
-    ctx.drawImage(extras[i],-width/2,-height/2,width,height); ctx.restore();
-  });
+  drawStickersAt(false);
   ctx.restore();
   ctx.strokeStyle='#f6a3b1'; ctx.lineWidth=w*.003;
   ctx.setLineDash([w*.009,w*.006]); ctx.strokeRect(rim*.47,rim*.47,canvas.width-rim*.94,canvas.height-rim*.94);
