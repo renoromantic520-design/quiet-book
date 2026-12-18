@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffe3e7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="桃桃换装屋">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="打开桃桃的安静书，试穿喜欢的小裙子，贴上蝴蝶结，和小猫一起拍张照。">
+  <title>桃桃换装屋</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <div class="tablecloth" aria-hidden="true"><i>♡</i><i>✧</i><i>♡</i><i>✧</i><i>♡</i><i>✧</i></div>
+  <main class="game">
+    <header class="mast">
+      <h1><span data-icon="logo"></span><b data-text="桃桃">桃桃</b><b data-text="换装屋">换装屋</b><span data-icon="star"></span></h1>
+      <nav aria-label="游戏工具">
+        <button id="sound" class="pill round" aria-label="关闭声音" aria-pressed="true"><span data-icon="sound"></span></button>
+        <button id="album" class="pill"><span data-icon="album"></span>相册</button>
+        <button id="gift" class="pill butter"><span data-icon="gift"></span>惊喜盲袋</button>
+      </nav>
+    </header>
+    <div class="cover">
+      <div class="spread">
+        <section class="left leaf" aria-label="桃桃的换装舞台">
+          <div id="stage">
+            <img id="backdrop" draggable="false" alt="">
+            <div id="space">
+              <div id="doll" aria-hidden="true"></div>
+              <div id="stickers" aria-label="已贴的装饰"></div>
+              <div id="sparkles" aria-hidden="true"></div>
+            </div>
+            <div class="actions" id="actions">
+              <button id="random" class="pill lavender" aria-label="随机搭配"><span data-icon="random"></span>随机</button>
+              <button id="photo" class="pill rose"><span data-icon="camera"></span>拍照</button>
+              <button id="reset" class="pill"><span data-icon="reset"></span>还原</button>
+            </div>
+            <div id="tools" class="actions" aria-label="贴纸工具" hidden>
+              <button data-do="shrink" aria-label="缩小"><span data-icon="minus"></span></button>
+              <button data-do="grow" aria-label="放大"><span data-icon="plus"></span></button>
+              <button data-do="turn" aria-label="旋转"><span data-icon="reset"></span></button>
+              <button data-do="raise" aria-label="置顶"><span data-icon="raise"></span></button>
+              <button data-do="delete" aria-label="删除贴纸"><span data-icon="delete"></span></button>
+              <button data-do="done" class="rose" aria-label="完成">✓</button>
+            </div>
+          </div>
+        </section>
+        <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <section class="right leaf" aria-label="我的衣橱">
+          <i class="ribbon" aria-hidden="true">♥</i>
+          <h2><i></i><span data-icon="hanger"></span>我的衣橱<i></i></h2>
+          <nav id="categories" aria-label="服饰分类"></nav>
+          <div id="sub" hidden></div>
+          <div id="shelf">
+            <div id="items"></div>
+          </div>
+          <div id="pager">
+            <button id="prev" aria-label="上一页"><span data-icon="prev"></span></button>
+            <div id="index"></div>
+            <button id="next" aria-label="下一页"><span data-icon="next"></span></button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <aside id="toast" role="status" aria-live="polite" hidden></aside>
+  <div class="shade" hidden>
+    <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+      <button id="close" class="round" aria-label="关闭"><span data-icon="close"></span></button>
+      <h2 id="title"></h2>
+      <div id="content"></div>
+    </section>
+  </div>
+  <noscript>请开启 JavaScript，打开桃桃的衣橱。</noscript>
+</body>
+</html>

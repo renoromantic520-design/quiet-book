@@ -1,0 +1,16 @@
+{
+  "name": "桃桃换装屋 · 我的安静书",
+  "short_name": "桃桃换装屋",
+  "description": "换上喜欢的衣服，贴上小饰品，拍一张属于自己的照片。",
+  "lang": "zh-CN",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffe3e7",
+  "theme_color": "#ffe3e7",
+  "icons": [
+    {"src":"./assets/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"./assets/icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
