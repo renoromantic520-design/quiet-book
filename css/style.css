@@ -154,6 +154,10 @@ h1 [data-icon=star] { width:.85em; height:.85em; transform:translate(.05em,-.38e
 #sub { flex:none; height:clamp(46px,8.2%,70px); gap:5px; margin-top:6px; }
 #sub button { min-width:80px; padding:0 16px; border-radius:28px; color:#965c51; font-size:15px; }
 #sub button[aria-pressed=true] { box-shadow:inset 0 0 0 1.5px #ed8b9c; background:#ffdfdf; color:#c0486c; }
+#sub.length { gap:9px; }
+#sub.length button { display:flex; justify-content:center; align-items:center; gap:5px; }
+#sub.length button[aria-pressed=false] { box-shadow:inset 0 0 0 1.5px #f4c9c5; background:#fffdf7; }
+#sub.length img { width:27px; height:34px; object-fit:contain; }
 #sub .swatch { display:grid; place-items:center; min-width:44px; width:46px; padding:0; }
 #sub .swatch i { display:block; border-radius:50%; height:31px; width:31px; border:2px solid white; box-shadow:0 0 0 1px #89464540,0 2px 3px #89464544; }
 #sub .swatch[aria-pressed=true] { background:none; box-shadow:none; }
@@ -267,6 +271,13 @@ h1 [data-icon=star] { width:.85em; height:.85em; transform:translate(.05em,-.38e
   .mast nav { gap:6px; }
   #categories { gap:1px; margin-inline:-6px; }
   #categories button { font-size:12px; }
+  /* Share the page controls' row so long dresses keep the full card height. */
+  #sub.length { position:absolute; left:var(--gutter); bottom:1px; z-index:1; gap:3px; }
+  #sub.length button { min-width:52px; padding:0 8px; gap:2px; }
+  #sub.length img { width:22px; height:29px; }
+  #sub.length + #shelf { margin-top:7px; }
+  #sub.length ~ #pager { justify-content:flex-end; padding-top:0; height:47px; }
+  #sub.length ~ #pager #index { gap:6px; }
   .item img { width:90%; }
   .row { gap:8px; }
   .row button { font-size:14px; padding:0 10px; }
@@ -274,6 +285,9 @@ h1 [data-icon=star] { width:.85em; height:.85em; transform:translate(.05em,-.38e
   #dialog { padding:15px 9px; }
 }
 @media (max-width:365px) {
+  #sub.length ~ #pager { gap:2px; }
+  #sub.length ~ #pager #index { gap:3px; }
+  #sub.length ~ #pager #index i { width:6px; height:6px; }
   .mast h1 { font-size:17px; }
   .mast h1 [data-icon=logo],#gift [data-icon] { display:none; }
   .actions .pill { padding:0 8px; font-size:14px; }
