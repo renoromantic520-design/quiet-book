@@ -1,6 +1,6 @@
 // Bump this version when publishing edits to static assets.
 const family='peach-book:'+self.registration.scope+':';
-const current=family+'3';
+const current=family+'4';
 const root=self.registration.scope;
 const files=['./','./index.html','./css/style.css','./js/app.js','./js/audio.js','./js/svg-assets.js',
   './data/wardrobe.json','./manifest.json','./assets/icon-180.png','./assets/icon-192.png','./assets/icon-512.png'];
