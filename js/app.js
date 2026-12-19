@@ -46,8 +46,10 @@ const unlocked=new Set(read('gifts',[]));
 const available=kind=>wardrobe.filter(i=>i.kind===kind&&(!i.gift||unlocked.has(i.id)));
 const gifts=()=>wardrobe.filter(i=>i.gift);
 const remaining=()=>gifts().filter(i=>!unlocked.has(i.id));
-let category='dress',kind='dress',page=0;
+let category='dress',kind='dress',page=0,longOnly=false;
 const pageSize=6;
+// Filtering only changes the drawer. Keep the full inventory for saved outfits and gifts.
+const shelfItems=()=>available(kind).filter(item=>!longOnly||item.long);
 const defaults=()=>({hair:'twins',tone:'tea',face:'smile',scene:'room',stickers:[]});
 let outfit, selected=null, key=0;
 const space=$('#space'), doll=$('#doll'), stickers=$('#stickers'), backStickers=$('#back-stickers');
@@ -144,7 +146,7 @@ function pick(item,force=false) {
   mark(); remember(); audio.play(); sparkle();
 }
 function changeCategory(next,group=next) {
-  category=next; kind=group; page=0; select(null);
+  category=next; kind=group; page=0; longOnly=false; select(null);
   for(const el of menu.children) el.setAttribute('aria-pressed',String(el.dataset.kind===next));
   const current=menu.querySelector('[aria-pressed=true]');
   menu.scrollLeft=current.offsetLeft-menu.firstElementChild.offsetLeft-(menu.clientWidth-current.offsetWidth)/2;
@@ -152,7 +154,9 @@ function changeCategory(next,group=next) {
 }
 function renderSub() {
   sub.replaceChildren();
-  sub.hidden=kind!=='hair'&&!tabs[category];
+  const longSkirt=(kind==='dress'||kind==='bottom')&&available(kind).find(item=>item.long);
+  sub.classList.toggle('length',!!longSkirt);
+  sub.hidden=kind!=='hair'&&!tabs[category]&&!longSkirt;
   if(kind==='hair'){
     Object.keys(colors).forEach((tone,i)=>{
       const swatch=button('',colorNames[i],()=>{
@@ -165,6 +169,17 @@ function renderSub() {
       dot.style.background='linear-gradient(135deg,'+colors[tone].slice(1,4).reverse().join(',')+')';
       swatch.append(dot); sub.append(swatch);
     });
+  } else if(longSkirt) {
+    for(const only of [false,true]) {
+      const label=only?'长裙':'全部';
+      const el=button(label,label,()=>{
+        longOnly=only; page=0; select(null); audio.play('tab');
+        renderSub(); renderShelf();
+      });
+      if(only) el.prepend(img(thumb(longSkirt)));
+      el.setAttribute('aria-pressed',String(longOnly===only));
+      sub.append(el);
+    }
   } else if(tabs[category]) {
     Object.entries(tabs[category]).forEach(([name,label])=>{
       const el=button(label,label,()=>{audio.play('tab');changeCategory(category,name);});
@@ -173,7 +188,7 @@ function renderSub() {
   }
 }
 function renderShelf() {
-  const all=available(kind);
+  const all=shelfItems();
   const count=Math.ceil(all.length/pageSize);
   page=limit(page,0,count-1);
   const items=all.slice(page*pageSize,(page+1)*pageSize);
@@ -191,7 +206,7 @@ function renderShelf() {
   for(let j=0;j<count;j++) index.append(j===page?'♥':document.createElement('i'));
 }
 function flip(dir) {
-  const count=Math.ceil(available(kind).length/pageSize);
+  const count=Math.ceil(shelfItems().length/pageSize);
   if(count<2) return;
   page=(page+dir+count)%count;
   audio.play('tab'); renderShelf();
@@ -340,7 +355,12 @@ function refresh(){
 $('#random').onclick=()=>{
   const take=k=>choose(available(k)).id;
   outfit={...defaults(),hair:take('hair'),tone:choose(Object.keys(colors)),face:take('face'),shoes:take('shoes'),socks:take('socks'),scene:take('scene')};
-  if(Math.random()<.7) outfit.dress=take('dress');
+  if(longOnly) {
+    const pool=shelfItems(), skirt=choose(pool);
+    outfit[kind]=skirt.id;
+    if(kind==='bottom') outfit.top=take('top');
+    page=Math.floor(pool.indexOf(skirt)/pageSize);
+  } else if(Math.random()<.7) outfit.dress=take('dress');
   else { outfit.top=take('top'); outfit.bottom=take('bottom'); }
   outfit.stickers=[makeSticker(choose(available('sticker').filter(i=>i.anchor?.[1]<220))),makeSticker(inventory.get(choose(['kitty','corgi'])))];
   refresh(); audio.play('gift');
@@ -359,6 +379,7 @@ async function start() {
   const res=await fetch('./data/wardrobe.json');
   if(!res.ok) throw new Error('wardrobe '+res.status);
   wardrobe=await res.json();
+  wardrobe.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured));
   inventory=new Map(wardrobe.map(i=>[i.id,i]));
   const first={...defaults(),dress:'princess',shoes:'mary',socks:'frills',stickers:[makeSticker(inventory.get('kitty'))]};
   const stored=read('outfit',null);
